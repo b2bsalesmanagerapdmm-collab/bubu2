@@ -95,11 +95,9 @@
                 const name = formData.get('name');
                 const phone = formData.get('phone');
                 
-                // Get all registered users from local storage
                 const registeredUsers = JSON.parse(localStorage.getItem('qc_registered_users')) || [];
                 
                 if (authMode === 'signup') {
-                    // Check if phone already exists
                     const existing = registeredUsers.find(u => u.phone === phone);
                     if (existing) {
                         alert("Phone number already registered. Please login instead.");
@@ -118,7 +116,6 @@
                     localStorage.setItem('qc_current_user', JSON.stringify(newUser));
                     setUser(newUser);
                 } else {
-                    // Login check
                     const foundUser = registeredUsers.find(u => u.name === name && u.phone === phone);
                     if (foundUser) {
                         localStorage.setItem('qc_current_user', JSON.stringify(foundUser));
@@ -177,12 +174,22 @@
                 setHistory(prev => [newItem, ...prev].slice(0, 10));
             };
 
+            const deleteHistoryItem = (id) => {
+                setHistory(prev => prev.filter(item => item.id !== id));
+            };
+
             const endCall = () => {
-                if (currentCallRef.current) currentCallRef.current.close();
-                if (stream) stream.getTracks().forEach(t => t.stop());
+                if (currentCallRef.current) {
+                    currentCallRef.current.close();
+                    currentCallRef.current = null;
+                }
+                if (stream) {
+                    stream.getTracks().forEach(t => t.stop());
+                }
                 setStream(null);
                 setRemoteStream(null);
                 setStep('dashboard');
+                setTargetId(''); // Reset call input
             };
 
             const setupCallHandlers = (call) => {
@@ -192,6 +199,7 @@
                     setStep('incall');
                 });
                 call.on('close', endCall);
+                call.on('error', endCall);
             };
 
             useEffect(() => {
@@ -299,7 +307,12 @@
                                                         <div className="text-[10px] text-slate-400">{item.time} • {item.date}</div>
                                                     </div>
                                                 </div>
-                                                <button onClick={() => setTargetId(item.peerId)} className="text-blue-500 font-bold text-xs">Call</button>
+                                                <div className="flex items-center gap-3">
+                                                    <button onClick={() => setTargetId(item.peerId)} className="text-blue-500 font-bold text-xs p-2">Call</button>
+                                                    <button onClick={() => deleteHistoryItem(item.id)} className="text-slate-300 hover:text-red-500 transition-colors p-2">
+                                                        <Icon name="trash-2" className="w-4 h-4" />
+                                                    </button>
+                                                </div>
                                             </div>
                                         ))
                                     )}
@@ -329,7 +342,7 @@
                                 </div>
                             </div>
                             <div className="h-40 bg-slate-900/50 backdrop-blur-xl border-t border-white/10 flex items-center justify-center">
-                                <button onClick={endCall} className="w-20 h-20 bg-red-500 text-white rounded-full flex items-center justify-center shadow-2xl active:scale-90 transition-all">
+                                <button onClick={endCall} className="w-20 h-20 bg-red-500 text-white rounded-full flex items-center justify-center shadow-2xl active:scale-90 transition-all hover:bg-red-600">
                                     <Icon name="phone-off" className="w-8 h-8" />
                                 </button>
                             </div>
@@ -347,8 +360,8 @@
                                 <h3 className="text-2xl font-black text-slate-800">Incoming Call</h3>
                                 <p className="text-slate-500 mb-8 font-mono font-bold tracking-widest mt-2">ID: {incomingCall.peer}</p>
                                 <div className="grid grid-cols-2 gap-4">
-                                    <button onClick={() => { incomingCall.close(); setIncomingCall(null); }} className="bg-slate-100 py-5 rounded-2xl font-bold text-slate-600">Decline</button>
-                                    <button onClick={answerCall} className="bg-green-500 py-5 rounded-2xl font-bold text-white shadow-lg shadow-green-200">Accept</button>
+                                    <button onClick={() => { incomingCall.close(); setIncomingCall(null); }} className="bg-slate-100 py-5 rounded-2xl font-bold text-slate-600 hover:bg-slate-200">Decline</button>
+                                    <button onClick={answerCall} className="bg-green-500 py-5 rounded-2xl font-bold text-white shadow-lg shadow-green-200 hover:bg-green-600">Accept</button>
                                 </div>
                             </div>
                         </div>
